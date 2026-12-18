@@ -6,6 +6,7 @@ import {
   routeHasElevation,
   type RoutePoint,
 } from "./elevation";
+import { parseGpxTrack } from "./route-import";
 
 describe("routeHasElevation", () => {
   it("is true when every point has elevation", () => {
@@ -76,8 +77,21 @@ describe("routeToGpx", () => {
     expect(gpx).toContain("<trk>");
     expect(gpx).toContain("<name>Mount LeConte</name>");
     expect(gpx).toContain('<trkpt lat="35.6" lon="-83.45">');
-    expect(gpx).toContain("<ele>4000</ele>");
     expect((gpx.match(/<trkpt/g) ?? []).length).toBe(4);
+  });
+
+  it("writes <ele> in meters, as GPX 1.1 requires", () => {
+    const gpx = routeToGpx("Mount LeConte", route);
+    // 4000 ft = 1219.2 m
+    expect(gpx).toContain("<ele>1219.2</ele>");
+    expect(gpx).not.toContain("<ele>4000</ele>");
+  });
+
+  it("round-trips through the GPX importer without changing elevation", () => {
+    const parsed = parseGpxTrack(routeToGpx("Mount LeConte", route));
+    expect(parsed.points.map((p) => p.elevationFt)).toEqual(
+      route.map((p) => p.elevationFt),
+    );
   });
 
   it("escapes XML in the track name", () => {

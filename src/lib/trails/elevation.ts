@@ -87,12 +87,17 @@ function escapeXml(value: string): string {
   );
 }
 
-/** A GPX 1.1 track for the route, with elevation on each point. */
+/** GPX `<ele>` is in meters; 0.1 m keeps whole feet exact on re-import. */
+function feetToMeters(ft: number): number {
+  return Math.round((ft / 3.28084) * 10) / 10;
+}
+
+/** A GPX 1.1 track for the route, with elevation (in meters) on each point. */
 export function routeToGpx(name: string, route: RoutePoint[]): string {
   const points = route
     .map(
       (p) =>
-        `      <trkpt lat="${p.lat}" lon="${p.lng}">\n        <ele>${p.elevationFt}</ele>\n      </trkpt>`,
+        `      <trkpt lat="${p.lat}" lon="${p.lng}">\n        <ele>${feetToMeters(p.elevationFt)}</ele>\n      </trkpt>`,
     )
     .join("\n");
   return `<?xml version="1.0" encoding="UTF-8"?>\n<gpx version="1.1" creator="Tennessee Hiking Club" xmlns="http://www.topografix.com/GPX/1/1">\n  <trk>\n    <name>${escapeXml(name)}</name>\n    <trkseg>\n${points}\n    </trkseg>\n  </trk>\n</gpx>\n`;
